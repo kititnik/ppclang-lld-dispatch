@@ -39,8 +39,6 @@ static constexpr StringLiteral startSpecsPrefix = "__start_pp_specs_";
 static constexpr StringLiteral markerPrefix = "__pp_marker_";
 static constexpr StringLiteral tagValuePrefix = "__pp_tagval_";
 
-static void printHandlerSrc(ELFSyncStream &s, const PPSymRef &handler);
-
 // A pp_specs_<Gen> record is { name, create_spec }.
 static uint64_t specRecordSize(const Ctx &ctx) { return 2 * ctx.arg.wordsize; }
 
@@ -156,10 +154,8 @@ void PPTableSection::reportDuplicate(const PPImplRecord &record,
   auto output = Err(ctx);
   output << "duplicate handler for ";
   printCell(output, tags, specNames);
-  output << "\n>>> defined at ";
-  printHandlerSrc(output, other.handler);
-  output << "\n>>> defined at ";
-  printHandlerSrc(output, record.handler);
+  output << "\n>>> defined at " << other.section->getObjMsg(other.offset);
+  output << "\n>>> defined at " << record.section->getObjMsg(record.offset);
 }
 
 void PPTableSection::reportEmptyCells(ArrayRef<const PPImplRecord *> cellOwner,
@@ -176,16 +172,6 @@ void PPTableSection::reportEmptyCells(ArrayRef<const PPImplRecord *> cellOwner,
     output << "no handler for ";
     printCell(output, tags, specNames);
   }
-}
-
-static void printHandlerSrc(ELFSyncStream &s, const PPSymRef &handler) {
-  auto *d = dyn_cast<Defined>(handler.sym);
-  auto *sec = d ? dyn_cast_or_null<InputSectionBase>(d->section) : nullptr;
-  if (!sec) {
-    s << handler.sym->getName();
-    return;
-  }
-  s << sec->getSrcMsg(*d, d->value + handler.addend);
 }
 
 // __pp_tagval_ symbols are defined from the input order of pp_specs_ sections.
@@ -460,12 +446,12 @@ template <class ELFT> void elf::createPPTables(Ctx &ctx) {
       records = collectImplRecords<ELFT>(ctx, impl->second, numSpecs);
     }
     if (records.empty() && descInfo.defaultHandler.sym == nullptr) {
-      auto warn = Warn(ctx);
-      warn << "no handlers for " << name << "\n>>> declared in ";
+      auto err = Err(ctx);
+      err << "no handlers for " << name << "\n>>> declared in ";
       if (Defined *d = is->getEnclosingSymbol(0))
-        warn << is->getSrcMsg(*d, 0);
+        err << is->getSrcMsg(*d, 0);
       else
-        warn << is->file;
+        err << is->file;
     }
 
     ctx.in.ppTables.push_back(make<PPTableSection>(
