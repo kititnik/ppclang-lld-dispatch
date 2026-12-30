@@ -1,6 +1,7 @@
+// RUN: not %clang -no-pie -fuse-ld=lld %s -o %t 2>&1 | FileCheck %s
 
-// RUN: %clang -no-pie -fuse-ld=lld %s -o %t
-// RUN: not %t 2>&1 | FileCheck %s
+// "= 0" has no default handler, so the linker reports every specialization
+// without a handler, including the generalization itself (void)
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -22,21 +23,18 @@ double CalculatePerimeter<Figure.Triangle* f>() {
     return f->@a + f->@b + f->@c;  
 }
 
+// CHECK-DAG: error: no handler for CalculatePerimeter<void>
+// CHECK-DAG: error: no handler for CalculatePerimeter<Circle>
+
 int main() {
     struct Figure.Rectangle fr;
-    // CHECK: Rectangle
     double pr = CalculatePerimeter<&fr>();
 
     struct Figure.Circle fc;
-    // CHECK: Error. Called default handler for method CalculatePerimeter
     double pc = CalculatePerimeter<&fc>();
 
     struct Figure.Triangle ft;
-    // This code will not be executed
-    //      because of error on previous CalculatePerimeter call
-    // CHECK-NOT: Triangle
     double pt = CalculatePerimeter<&ft>();
 
-    // CHECK-NOT: Perimeters
     printf("Perimeters: %f %f %f\n", pr, pc, pt);
 }

@@ -16436,8 +16436,7 @@ Decl *Sema::ActOnFinishFunctionBody(Decl *dcl, Stmt *Body,
           FD->hasAttr<NakedAttr>() ||
           (FD->getIdentifier() &&
            IsPPMMIdentifier(FD->getIdentifier()->getName()) &&
-           isa_and_nonnull<CompoundStmt>(FD->getBody()) &&
-           cast<CompoundStmt>(FD->getBody())->body_empty()))
+           FD->isPureVirtual()))
         WP.disableCheckFallThrough();
 
       // MSVC permits the use of pure specifier (=0) on function definition,

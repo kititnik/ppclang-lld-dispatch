@@ -1876,5 +1876,10 @@ def err_hlsl_rootsig_non_zero_flag : Error<"flag value is neither a literal 0 no
 def err_pp_tag_name_conflicts_with_field : Error <
   "specialization name '%0' conflicts with a field of the generalization; "
   "use '@' to access the tail">;
+def err_pp_mm_expected_zero : Error<
+  "expected '0' after '=' in a declaration of a generalized function">;
+def err_pp_mm_eq0_on_specialization : Error<
+  "'= 0' is only allowed for a generalized function, "
+  "not for a handler of a specialization">;
 
 } // end of Parser diagnostics

@@ -25,6 +25,7 @@
 #include "clang/Sema/Scope.h"
 #include "clang/Sema/SemaCodeCompletion.h"
 #include "llvm/ADT/STLForwardCompat.h"
+#include "llvm/ADT/SmallString.h"
 #include "llvm/Support/Path.h"
 #include "llvm/Support/TimeProfiler.h"
 using namespace clang;
@@ -1408,13 +1409,31 @@ Decl *Parser::ParseFunctionDefinition(ParsingDeclarator &D,
   D.getMutableDeclSpec().abort();
 
   if (IsPPExtMMDefaultEq0) {
-    ConsumeToken();
-    assert(Tok.is(tok::numeric_constant));
-    // PP-EXT TODO: Check if it is 0
-    ConsumeToken();
+    SourceLocation EqualLoc = ConsumeToken();
+    SourceLocation ZeroLoc = Tok.getLocation();
+    auto *FD = dyn_cast_or_null<FunctionDecl>(Res);
+    SmallString<8> Buffer;
+    if (FD && FD->getName().ends_with(kPPSpecSuffix)) {
+      Diag(EqualLoc, diag::err_pp_mm_eq0_on_specialization);
+    } else if (Tok.isNot(tok::numeric_constant) ||
+               PP.getSpelling(Tok, Buffer) != "0") {
+      Diag(Tok, diag::err_pp_mm_expected_zero);
+    }
+    if (Tok.isNot(tok::numeric_constant)) {
+      SkipUntil(tok::semi);
+    } else {
+      ConsumeToken();
+      if (ExpectAndConsumeSemi(diag::err_expected_after, "'= 0'")) {
+        SkipUntil(tok::semi);
+      }
+    }
+
+    if (FD) {
+      FD->setIsPureVirtual();
+    }
     StmtVector Stmts;
-    StmtResult FnBody = Actions.ActOnCompoundStmt(
-        Tok.getLocation(), NextToken().getLocation(), Stmts, false);
+    StmtResult FnBody =
+        Actions.ActOnCompoundStmt(EqualLoc, ZeroLoc, Stmts, false);
     auto *ResFn = Actions.ActOnFinishFunctionBody(Res, FnBody.get(), false);
     return ResFn;
   }

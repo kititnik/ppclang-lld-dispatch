@@ -15,6 +15,11 @@ Figure + < Triangle; >;
 
 void PrintFigure<Figure* f>() = 0;
 
+// "= 0" requires a handler for the generalization itself too
+void PrintFigure<Figure.void* f>() {
+    printf("Figure\n");
+}
+
 void PrintFigure<Figure.Rectangle* f>() {
     printf("Rectangle w=%d h=%d\n", f->@w, f->@h);
 }

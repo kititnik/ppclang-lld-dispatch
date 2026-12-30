@@ -71,6 +71,8 @@ def main():
         "pp-ext-gvinit-linkage.c",
         "pp-mm-default-eq0.c",
         "pp-mm-default-eq0-perimeter.c",
+        "pp-mm-default-eq0-full.c",
+        "pp-mm-default-eq0-no-handlers.c",
         "pp-typedef.c",
         "pp-pp26.c"
     ]
