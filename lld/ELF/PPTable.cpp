@@ -154,8 +154,10 @@ void PPTableSection::reportDuplicate(const PPImplRecord &record,
   auto output = Err(ctx);
   output << "duplicate handler for ";
   printCell(output, tags, specNames);
-  output << "\n>>> defined at " << other.section->getObjMsg(other.offset);
-  output << "\n>>> defined at " << record.section->getObjMsg(record.offset);
+  output << "\n>>> defined at "
+         << other.section->getSrcMsg(*other.handler.sym, other.offset);
+  output << "\n>>> defined at "
+         << record.section->getSrcMsg(*record.handler.sym, record.offset);
 }
 
 void PPTableSection::reportEmptyCells(ArrayRef<const PPImplRecord *> cellOwner,
